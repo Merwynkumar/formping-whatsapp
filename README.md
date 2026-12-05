@@ -1,4 +1,4 @@
-# FormPing WhatsApp
+# ResponsePing
 
 A Google Forms add-on that sends an instant WhatsApp message to the form owner on every submission, plus an optional WhatsApp auto-reply to the respondent (Pro).
 
@@ -26,7 +26,7 @@ This repo is fully standalone. It has its own Git history, its own Supabase proj
 
 ## How it works
 
-1. The form owner opens **Extensions → FormPing WhatsApp → Open FormPing** in a Google Form, enters their WhatsApp number, picks answers with variable chips, and switches to **Active**. That creates an installable `onFormSubmit` trigger for that form.
+1. The form owner opens **Extensions → ResponsePing → Open ResponsePing** in a Google Form, enters their WhatsApp number, picks answers with variable chips, and switches to **Active**. That creates an installable `onFormSubmit` trigger for that form.
 2. On every response, `onFormSubmit(e)` replaces `{{Question Title}}` tokens with answers and calls `POST /api/send-whatsapp` with the shared secret and the user's Google OAuth token.
 3. The backend checks the secret, confirms the Google token belongs to `user_email`, reserves one message atomically in Supabase (`increment_formping_usage`), sends a pre-approved **utility template** through the Meta Cloud API, and refunds the reservation if Meta rejects it. Every attempt is logged in `formping_message_logs` (phone numbers are partially masked).
 4. Upgrades go through Razorpay Subscriptions. The webhook flips the plan to `pro` on `subscription.activated` / `subscription.charged` and back to `free` on `subscription.cancelled` / `subscription.halted` / `subscription.completed`.
@@ -127,7 +127,7 @@ vercel env pull .env.local          # local dev copy, git-ignored
 vercel --prod                       # → https://formping-whatsapp.vercel.app
 
 # Optional custom domain
-vercel domains add formping.app formping-whatsapp
+vercel domains add responseping.com formping-whatsapp
 ```
 
 If you use a custom domain, update `NEXT_PUBLIC_SITE_URL`, `urlFetchWhitelist` in `apps-script/appsscript.json` and the `FORMPING_API_BASE` script property to match.
@@ -168,7 +168,7 @@ Local dev: `cd web && npm run dev` → http://localhost:3000.
 
    Give sample values when submitting (e.g. `Contact form`, `Name: Asha | Phone: +91…`). Wait for **Approved**. If you change the names, language or number of params, update the `META_TEMPLATE_*` env vars.
 
-Business-initiated WhatsApp messages must use approved templates, so every message FormPing sends is a template. The client sends only a `kind` (`owner`, `customer`, `test`); the server picks the template name, so nobody can use the account to send other templates. Meta bills per template message, which is why the quota counts every send.
+Business-initiated WhatsApp messages must use approved templates, so every message ResponsePing sends is a template. The client sends only a `kind` (`owner`, `customer`, `test`); the server picks the template name, so nobody can use the account to send other templates. Meta bills per template message, which is why the quota counts every send.
 
 ### 4. Razorpay: plans + dedicated webhook
 
@@ -180,12 +180,12 @@ export RZP_KEY_ID=rzp_test_xxx RZP_KEY_SECRET=xxx
 # ₹499 / month
 curl -s -u "$RZP_KEY_ID:$RZP_KEY_SECRET" https://api.razorpay.com/v1/plans \
   -H 'Content-Type: application/json' \
-  -d '{"period":"monthly","interval":1,"item":{"name":"FormPing Pro (INR)","amount":49900,"currency":"INR"},"notes":{"app":"formping"}}'
+  -d '{"period":"monthly","interval":1,"item":{"name":"ResponsePing Pro (INR)","amount":49900,"currency":"INR"},"notes":{"app":"formping"}}'
 
 # $12 / month (needs International Payments enabled on your Razorpay account)
 curl -s -u "$RZP_KEY_ID:$RZP_KEY_SECRET" https://api.razorpay.com/v1/plans \
   -H 'Content-Type: application/json' \
-  -d '{"period":"monthly","interval":1,"item":{"name":"FormPing Pro (USD)","amount":1200,"currency":"USD"},"notes":{"app":"formping"}}'
+  -d '{"period":"monthly","interval":1,"item":{"name":"ResponsePing Pro (USD)","amount":1200,"currency":"USD"},"notes":{"app":"formping"}}'
 ```
 
 Copy each returned `id` (`plan_…`) into `RAZORPAY_PLAN_ID_INR` / `RAZORPAY_PLAN_ID_USD`.
@@ -213,7 +213,7 @@ clasp login                              # opens Google sign-in
 # enable the Apps Script API once: https://script.google.com/home/usersettings
 
 cd apps-script
-clasp create --type standalone --title "FormPing WhatsApp" --rootDir .
+clasp create --type standalone --title "ResponsePing" --rootDir .
 #   writes .clasp.json (git-ignored); see .clasp.json.example
 clasp push --force                       # uploads appsscript.json, Code.gs, Sidebar.html
 clasp open-script                        # (older clasp: `clasp open`)
@@ -224,12 +224,12 @@ In the Apps Script editor:
 1. **Project Settings → Script Properties** → add
    - `FORMPING_API_BASE` = `https://formping-whatsapp.vercel.app`
    - `FORMPING_API_SECRET` = the same value as on Vercel
-2. **Deploy → Test deployments → Editor add-on → Google Forms** → pick a test form → **Execute**. In that form open **Extensions → FormPing WhatsApp → Open FormPing**, enter your number, press **Send Test WhatsApp**, then switch to **Active** and submit a response.
+2. **Deploy → Test deployments → Editor add-on → Google Forms** → pick a test form → **Execute**. In that form open **Extensions → ResponsePing → Open ResponsePing**, enter your number, press **Send Test WhatsApp**, then switch to **Active** and submit a response.
 
 To publish on the Google Workspace Marketplace:
 
 1. Link the script to a standard Google Cloud project (Project Settings → Google Cloud Platform project).
-2. In that Cloud project: configure the **OAuth consent screen** with the homepage `https://formping-whatsapp.vercel.app/`, privacy `…/privacy`, terms `…/terms`, and verify domain ownership in Search Console. Add the scopes from `appsscript.json`.
+2. In that Cloud project: configure the **OAuth consent screen** with the homepage `https://responseping.com/`, privacy `…/privacy`, terms `…/terms`, and verify domain ownership in Search Console. Add the scopes from `appsscript.json`.
 3. **Deploy → New deployment → Add-on**, note the version, enable the **Google Workspace Marketplace SDK**, fill in the app configuration (Forms add-on, script ID + version) and store listing, then submit for review.
 4. Optional hardening: set `GOOGLE_OAUTH_CLIENT_ID` on Vercel to the Cloud project's OAuth client ID so only tokens issued to this add-on are accepted.
 
@@ -238,7 +238,7 @@ To publish on the Google Workspace Marketplace:
 | Scope | Why |
 |-------|-----|
 | `forms.currentonly` | read question titles and new responses of the open form only |
-| `script.external_request` | call the FormPing backend |
+| `script.external_request` | call the ResponsePing backend |
 | `script.scriptapp` | create/delete the per-form `onFormSubmit` trigger |
 | `userinfo.email` | identify the user for plan and quota |
 | `script.container.ui` | show the sidebar in Google Forms. `FormApp.getUi().showSidebar()` won't run without it, so it is the one addition to the four requested scopes |
@@ -278,7 +278,7 @@ RLS is on with no policies and `anon` / `authenticated` have no grants, so only 
 
 ## Before going live
 
-- Replace `support@formping.app` and the company name (`NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_COMPANY_NAME`) and have the Privacy Policy and Terms reviewed.
+- Create the `support@responseping.com` mailbox or forward (the site uses it as the contact address) and check the company name (`NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_COMPANY_NAME`) and have the Privacy Policy and Terms reviewed.
 - Switch Razorpay to live keys, recreate the plans and webhook in live mode.
 - Watch the WhatsApp number's quality rating in WhatsApp Manager; respondents who get auto-replies should have agreed to be contacted on WhatsApp.
 - Schedule `formping.purge_formping_logs()` daily with Supabase Cron (command in `schema.sql`), since the Privacy Policy promises logs are kept no longer than 12 months.

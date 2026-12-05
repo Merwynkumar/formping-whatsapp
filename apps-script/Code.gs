@@ -1,5 +1,5 @@
 /**
- * FormPing WhatsApp: Google Forms editor add-on (Apps Script, V8).
+ * ResponsePing: Google Forms editor add-on (Apps Script, V8).
  *
  * Developer setup (once, in the Apps Script project, NOT visible to users):
  *   Project Settings -> Script Properties:
@@ -31,7 +31,7 @@ var DEFAULT_CONFIG = {
 function onOpen(e) {
   FormApp.getUi()
     .createAddonMenu()
-    .addItem('Open FormPing', 'showSidebar')
+    .addItem('Open ResponsePing', 'showSidebar')
     .addToUi();
 }
 
@@ -42,7 +42,7 @@ function onInstall(e) {
 function showSidebar() {
   var html = HtmlService.createTemplateFromFile('Sidebar')
     .evaluate()
-    .setTitle('FormPing WhatsApp');
+    .setTitle('ResponsePing');
   FormApp.getUi().showSidebar(html);
 }
 
@@ -132,7 +132,7 @@ function sendTestMessage() {
     sample[q.title.toLowerCase()] = '[' + q.title + ']';
   });
   sample['form title'] = form.getTitle() || 'Untitled form';
-  sample['all answers'] = 'Test message from FormPing. Your real answers appear here.';
+  sample['all answers'] = 'Test message from ResponsePing. Your real answers appear here.';
   sample['timestamp'] = new Date().toISOString();
   sample['respondent email'] = '[Respondent Email]';
 
@@ -186,7 +186,7 @@ function onFormSubmit(e) {
     log.owner = 'sent';
   } catch (err) {
     log.owner = 'failed: ' + (err.message || err);
-    console.error('FormPing owner send failed', err);
+    console.error('ResponsePing owner send failed', err);
   }
 
   // 2. Optional customer auto-reply (Pro; enforced again on the server).
@@ -207,7 +207,7 @@ function onFormSubmit(e) {
         log.customer = 'sent';
       } catch (err2) {
         log.customer = 'failed: ' + (err2.message || err2);
-        console.error('FormPing customer send failed', err2);
+        console.error('ResponsePing customer send failed', err2);
       }
     } else {
       log.customer = 'skipped: no phone in answer';
@@ -286,7 +286,7 @@ function callApi_(method, path, body) {
   var sp = PropertiesService.getScriptProperties();
   var base = (sp.getProperty('FORMPING_API_BASE') || 'https://formping-whatsapp.vercel.app').replace(/\/+$/, '');
   var secret = sp.getProperty('FORMPING_API_SECRET');
-  if (!secret) throw new Error('FormPing is not configured (missing API secret).');
+  if (!secret) throw new Error('ResponsePing is not configured (missing API secret).');
 
   var options = {
     method: method,
@@ -306,7 +306,7 @@ function callApi_(method, path, body) {
 
   if (code >= 200 && code < 300 && data.ok !== false) return data;
 
-  var msg = (data.error && data.error.message) || ('FormPing server error (HTTP ' + code + ')');
+  var msg = (data.error && data.error.message) || ('ResponsePing server error (HTTP ' + code + ')');
   var error = new Error(msg);
   error.code = data.error && data.error.code;
   error.retryable = !!data.retryable || code >= 500;
@@ -352,7 +352,7 @@ function removeTriggers_(form) {
 
 function currentEmail_() {
   var email = Session.getEffectiveUser().getEmail();
-  if (!email) throw new Error('Could not read your Google account email. Please re-authorize FormPing.');
+  if (!email) throw new Error('Could not read your Google account email. Please re-authorize ResponsePing.');
   return email.toLowerCase();
 }
 

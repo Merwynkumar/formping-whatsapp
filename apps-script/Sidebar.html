@@ -60,7 +60,7 @@
   </style>
 </head>
 <body>
-  <div id="loading">Loading FormPing…</div>
+  <div id="loading">Loading ResponsePing…</div>
 
   <div id="app" class="hidden">
     <!-- Status -->
@@ -342,7 +342,7 @@
         .withSuccessHandler(function (r) {
           state.data.triggerActive = r.active;
           setActiveUi(r.active);
-          toast(r.active ? 'FormPing is active' : 'FormPing paused');
+          toast(r.active ? 'ResponsePing is active' : 'ResponsePing paused');
         })
         .withFailureHandler(revert)
         .setActive(want);
@@ -371,7 +371,7 @@
         a.textContent = 'Open Razorpay checkout';
         box.appendChild(document.createTextNode(w ? 'Checkout opened in a new tab. ' : ''));
         box.appendChild(a);
-        box.appendChild(document.createTextNode(' Then reopen FormPing to see Pro.'));
+        box.appendChild(document.createTextNode(' Then reopen ResponsePing to see Pro.'));
       }, b);
     });
   });
