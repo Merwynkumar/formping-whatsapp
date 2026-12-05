@@ -1,33 +1,124 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
 
+const faqs = [
+  {
+    q: "Do I need a WhatsApp Business or Meta account?",
+    a: "No. Messages are sent from our verified WhatsApp number. You only enter your own WhatsApp number in the add-on.",
+  },
+  {
+    q: "What does the respondent auto-reply do?",
+    a: "On Pro, the person who filled your form gets an instant WhatsApp confirmation, addressed to them by name, using a phone-number question from your form.",
+  },
+  {
+    q: "What counts as a message?",
+    a: "Each WhatsApp message we send counts once. Free includes 25 a month and Pro includes 1,000 a month. Usage resets every month.",
+  },
+  {
+    q: "What can the add-on see in my Google account?",
+    a: "Only the form you open it in. It never reads your other files. See our Privacy Policy for details.",
+  },
+  {
+    q: "How do I cancel?",
+    a: "Cancel any time from your subscription. You keep Pro until the end of the period you paid for.",
+  },
+  {
+    q: "How do I get help?",
+    a: `Email ${site.supportEmail} and we will reply by email.`,
+  },
+];
+
 export default function Home() {
   return (
     <>
       <section className="hero wrap">
-        <h1>Get a WhatsApp ping for every Google Form response.</h1>
-        <p>
-          {site.name} is a Google Forms add-on that messages you on WhatsApp the moment someone submits your form,
-          and can send the respondent an instant WhatsApp confirmation. No Meta or Twilio account needed.
-        </p>
-        <a className="btn" href="#how">See how it works</a>
-        <Link className="btn ghost" href="#pricing">Pricing</Link>
+        <div className="hero-copy">
+          <span className="pill">Google Forms add-on</span>
+          <h1>
+            Get a <span className="hl">WhatsApp</span> message for every Google Form response.
+          </h1>
+          <p className="lead">
+            {site.name} pings you on WhatsApp the moment someone submits your form, and can send the respondent an
+            instant confirmation too. No Meta or Twilio account to set up.
+          </p>
+          <div className="cta-row">
+            <a className="btn" href={`mailto:${site.supportEmail}?subject=Early%20access`}>
+              Get early access
+            </a>
+            <Link className="btn ghost" href="#how">
+              See how it works
+            </Link>
+          </div>
+          <p className="note">Free plan includes 25 messages a month. No credit card needed.</p>
+        </div>
+
+        <div className="phone" aria-hidden>
+          <div className="phone-bar">
+            <span className="avatar">R</span>
+            <div>
+              <strong>{site.name}</strong>
+              <small>business account</small>
+            </div>
+          </div>
+          <div className="chat">
+            <div className="bubble">
+              You have a new response on your form <b>Customer Feedback</b>.
+              <br />
+              <br />
+              Details: Name: Priya | Message: Loved the demo | Phone: +91 98xxx
+              <br />
+              <br />
+              <span className="fine">This is an automated alert from {site.name} for Google Forms.</span>
+              <time>10:42</time>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="strip">
+        <div className="wrap strip-inner">
+          <span>Instant alerts</span>
+          <span>Respondent auto-replies</span>
+          <span>Works on any Google Form</span>
+          <span>Form-only permissions</span>
+        </div>
+      </section>
+
+      <section className="section wrap" id="how">
+        <h2 className="center">Set up in 3 simple steps</h2>
+        <div className="steps3">
+          <div className="step">
+            <span className="num">1</span>
+            <h3>Install the add-on</h3>
+            <p>Add {site.name} from the Google Workspace Marketplace and open it from any form.</p>
+          </div>
+          <div className="step">
+            <span className="num">2</span>
+            <h3>Enter your WhatsApp number</h3>
+            <p>Add your number with country code and choose which answers to include in the message.</p>
+          </div>
+          <div className="step">
+            <span className="num">3</span>
+            <h3>Send a test, then switch on</h3>
+            <p>Press Send Test WhatsApp, set the add-on to Active, and new responses arrive in seconds.</p>
+          </div>
+        </div>
       </section>
 
       <section className="section wrap" id="features">
-        <h2>What it does</h2>
+        <h2 className="center">Built for people who live on WhatsApp</h2>
         <div className="grid">
           <div className="card">
             <h3>Instant owner alerts</h3>
-            <p>A WhatsApp message to your number on every submission, with the answers you choose.</p>
+            <p>A message to your number on every submission, with the answers you choose.</p>
           </div>
           <div className="card">
             <h3>Respondent auto-reply</h3>
-            <p>Pro: send the person who filled the form a WhatsApp confirmation, personalised with their answers.</p>
+            <p>Pro: send the person who filled the form a personalised WhatsApp confirmation.</p>
           </div>
           <div className="card">
             <h3>Variables from your form</h3>
-            <p>Click chips like {"{{Name}}"} or {"{{Phone}}"} to drop any question&apos;s answer into the message.</p>
+            <p>Click chips like {"{{Name}}"} or {"{{Phone}}"} to insert any answer into the message.</p>
           </div>
           <div className="card">
             <h3>Minimal permissions</h3>
@@ -36,31 +127,26 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section wrap" id="how">
-        <h2>How it works</h2>
-        <ol className="steps">
-          <li>Install {site.name} from the Google Workspace Marketplace and open it from any Google Form&apos;s add-on menu.</li>
-          <li>Enter your WhatsApp number (with country code) and pick which answers to include.</li>
-          <li>Press <strong>Send Test WhatsApp</strong>, then switch the add-on to <strong>Active</strong>.</li>
-          <li>Every new response now arrives on WhatsApp within seconds.</li>
-        </ol>
-      </section>
-
       <section className="section wrap" id="pricing">
-        <h2>Pricing</h2>
-        <div className="grid">
+        <h2 className="center">Simple pricing</h2>
+        <div className="grid two">
           <div className="card">
             <h3>Free</h3>
-            <div className="price">$0 <small>/ month</small></div>
+            <div className="price">
+              $0 <small>/ month</small>
+            </div>
             <ul>
               <li>25 WhatsApp messages / month</li>
               <li>Owner alerts</li>
               <li>Variable mapping</li>
             </ul>
           </div>
-          <div className="card">
+          <div className="card featured">
+            <span className="badge">Most popular</span>
             <h3>Pro</h3>
-            <div className="price">$12 <small>/ month · or ₹499 / month in India</small></div>
+            <div className="price">
+              $12 <small>/ month · or ₹499 / month in India</small>
+            </div>
             <ul>
               <li>1,000 WhatsApp messages / month</li>
               <li>Owner alerts + respondent auto-replies</li>
@@ -68,15 +154,29 @@ export default function Home() {
             </ul>
           </div>
         </div>
-        <p style={{ color: "var(--muted)", marginTop: 16 }}>
-          Payments are processed by Razorpay. Cancel any time.
-        </p>
+        <p className="note center">Payments are processed by Razorpay. Cancel any time.</p>
+      </section>
+
+      <section className="section wrap narrow" id="faq">
+        <h2 className="center">Frequently asked questions</h2>
+        {faqs.map((f) => (
+          <details key={f.q} className="faq">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
       </section>
 
       <section className="section wrap">
-        <h2>Questions?</h2>
-        <p>
-          Email <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>. Read our{" "}
+        <div className="closing">
+          <h2>Never miss a form response again.</h2>
+          <p>Get early access to {site.name}.</p>
+          <a className="btn light" href={`mailto:${site.supportEmail}?subject=Early%20access`}>
+            Get early access
+          </a>
+        </div>
+        <p className="note center disclaimer">
+          {site.name} is not affiliated with, endorsed by, or sponsored by WhatsApp, Meta or Google. Read our{" "}
           <Link href="/privacy">Privacy Policy</Link> and <Link href="/terms">Terms of Service</Link>.
         </p>
       </section>
