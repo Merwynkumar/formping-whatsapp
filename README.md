@@ -143,25 +143,25 @@ Local dev: `cd web && npm run dev` → http://localhost:3000.
 
    | Name | Params |
    |------|--------|
-   | `formping_owner_alert` | 1 = form title, 2 = the owner's "Message details" |
-   | `formping_auto_reply` | 1 = greeting name, 2 = form title, 3 = reply text |
+   | `responseping_owner_alert` | 1 = form title, 2 = the owner's "Message details" |
+   | `responseping_auto_reply` | 1 = greeting name, 2 = form title, 3 = reply text |
 
-   `formping_owner_alert` body:
+   `responseping_owner_alert` body:
    ```
    You have a new response on your form {{1}}.
 
    Details: {{2}}
 
-   This is an automated alert from FormPing for Google Forms.
+   This is an automated alert from ResponsePing for Google Forms.
    ```
 
-   `formping_auto_reply` body:
+   `responseping_auto_reply` body:
    ```
    Hi {{1}}, thank you for submitting {{2}}.
 
    {{3}}
 
-   This is an automated confirmation sent on behalf of the form owner via FormPing.
+   This is an automated confirmation sent on behalf of the form owner via ResponsePing.
    ```
 
    Meta rejects bodies that start or end with a variable, or that have too many variables for their length, which is why each body has fixed text around the variables.
