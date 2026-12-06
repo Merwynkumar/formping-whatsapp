@@ -10,8 +10,8 @@ import { optionalEnv, requireEnv } from "./env";
  * using our WABA to send arbitrary approved templates.
  *
  * Templates to create in WhatsApp Manager (category: UTILITY), see README:
- *   formping_owner_alert   "You have a new response on your form {{1}}. Details: {{2}} ..."  (2 params)
- *   formping_auto_reply    "Hi {{1}}, thank you for submitting {{2}}. {{3}} ..."           (3 params)
+ *   responseping_owner_alert   "You have a new response on your form {{1}}. Details: {{2}} ..."  (2 params)
+ *   responseping_auto_reply    "Hi {{1}}, thank you for submitting {{2}}. {{3}} ..."           (3 params)
  * Exact bodies are in the README.
  */
 
@@ -27,14 +27,14 @@ export function templateFor(kind: MessageKind): TemplateSpec {
   const language = optionalEnv("META_TEMPLATE_LANGUAGE", "en");
   if (kind === "customer") {
     return {
-      name: optionalEnv("META_TEMPLATE_CUSTOMER", "formping_auto_reply"),
+      name: optionalEnv("META_TEMPLATE_CUSTOMER", "responseping_auto_reply"),
       language,
       paramCount: Number(optionalEnv("META_TEMPLATE_CUSTOMER_PARAMS", "3")),
     };
   }
   // owner + test both use the owner alert template.
   return {
-    name: optionalEnv("META_TEMPLATE_OWNER", "formping_owner_alert"),
+    name: optionalEnv("META_TEMPLATE_OWNER", "responseping_owner_alert"),
     language,
     paramCount: Number(optionalEnv("META_TEMPLATE_OWNER_PARAMS", "2")),
   };
