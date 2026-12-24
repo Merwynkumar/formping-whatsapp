@@ -21,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <nav>
               <Link href="/#pricing">Pricing</Link>
+              <Link href="/about">About</Link>
               <Link href="/privacy">Privacy</Link>
               <Link href="/terms">Terms</Link>
             </nav>
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="wrap footer-inner">
             <span>© {new Date().getFullYear()} {site.company}</span>
             <span>
-              <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Service</Link> ·{" "}
+              <Link href="/about">About</Link> · <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Service</Link> ·{" "}
               <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>
             </span>
           </div>
