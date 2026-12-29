@@ -11,6 +11,10 @@ const faqs = [
     a: "On Pro, the person who filled your form gets an instant WhatsApp confirmation, addressed to them by name, using a phone-number question from your form.",
   },
   {
+    q: "How do payments work?",
+    a: "Add your UPI ID, or paste a payment link from Razorpay, PayPal, Stripe or any other provider. After someone submits, they get a WhatsApp message with a pay link: on a phone it opens their UPI app with the amount filled in, and on a computer it shows a QR code. They can enter their UPI reference, and you mark each payment as received in the add-on. The money goes straight to you; we never hold it.",
+  },
+  {
     q: "What counts as a message?",
     a: "Each WhatsApp message we send counts once. Free includes 25 a month and Pro includes 1,000 a month. Usage resets every month.",
   },
@@ -115,6 +119,10 @@ export default function Home() {
           <div className="card">
             <h3>Respondent auto-reply</h3>
             <p>Pro: send the person who filled the form a personalised WhatsApp confirmation.</p>
+          </div>
+          <div className="card">
+            <h3>Collect payments by UPI</h3>
+            <p>Send respondents a WhatsApp pay link to your own UPI ID or payment link. The money comes straight to you.</p>
           </div>
           <div className="card">
             <h3>Variables from your form</h3>

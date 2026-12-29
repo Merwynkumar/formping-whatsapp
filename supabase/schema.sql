@@ -258,3 +258,6 @@ $$;
 
 revoke all on function formping.purge_formping_logs() from public, anon, authenticated;
 grant execute on function formping.purge_formping_logs() to service_role;
+
+-- Payments v1 (UPI ID / payment link): see supabase/migrations/20261229000000_formping_payments.sql
+-- Apply that file after this one.

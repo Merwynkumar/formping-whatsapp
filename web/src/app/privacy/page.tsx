@@ -50,13 +50,20 @@ export default function Privacy() {
           status, the WhatsApp message ID and the time.
         </li>
         <li>
+          If you turn on payments: a record for each payment request, with the form title, the amount, your UPI ID or
+          payment link, the greeting name you chose (for example the respondent&apos;s name), a partially masked
+          respondent phone number, the payment reference the respondent enters, and the status you set. We never receive
+          or hold the money, and we never see card or bank details.
+        </li>
+        <li>
           Your add-on settings (your WhatsApp number, message layout, which question holds the respondent&apos;s phone)
           are saved inside your Google Form&apos;s own add-on storage, not on our servers.
         </li>
       </ul>
       <p>
-        <strong>Form answers are not stored by us.</strong> The answers you choose to include are passed through our
-        server to WhatsApp to deliver the message and are then discarded.
+        <strong>Form answers are not stored by us</strong>, apart from the payment details listed above when you turn
+        payments on. The answers you choose to include are passed through our server to WhatsApp to deliver the message
+        and are then discarded.
       </p>
 
       <h2>3. How we use information</h2>
@@ -86,15 +93,16 @@ export default function Privacy() {
 
       <h2>6. Respondents</h2>
       <p>
-        If a form owner enables auto-replies, the respondent&apos;s phone number and the answers the owner chose are used
-        to send them a WhatsApp message. Form owners are responsible for telling respondents that they will be
+        If a form owner enables auto-replies or payments, the respondent&apos;s phone number and the answers the owner
+        chose are used to send them a WhatsApp message. Payments go directly from the respondent to the form owner;
+        refunds and payment questions are handled by the form owner. Form owners are responsible for telling respondents that they will be
         contacted on WhatsApp and for having a lawful basis to do so. Respondents can reply STOP or contact the form owner
         to stop messages, or email us to have their data removed from our logs.
       </p>
 
       <h2>7. Retention and deletion</h2>
       <p>
-        Delivery logs are kept for up to 12 months. Account data is kept while you use the service. To delete your data,
+        Delivery logs and payment records are kept for up to 12 months. Account data is kept while you use the service. To delete your data,
         uninstall the add-on and email <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a> from the same
         Google account; we delete it within 30 days. You can also revoke access at any time at{" "}
         <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">

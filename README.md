@@ -245,6 +245,41 @@ To publish on the Google Workspace Marketplace:
 
 ---
 
+## Payments (v1: UPI ID or payment link)
+
+Form owners can collect a payment from each respondent without any gateway account on our side:
+
+- **My UPI ID:** the owner enters their UPI ID and payee name. The respondent gets a WhatsApp message linking to `/pay/<token>`. On a phone the page's button opens a UPI app (`upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…`); on a computer it shows a QR code of the same link, plus the UPI ID and amount to copy.
+- **Payment link:** the owner pastes their own Razorpay, PayPal, Stripe, Instamojo… link; the pay page forwards to it.
+- **Amount:** fixed, read from an answer (first price in the answer, checkbox answers added up, e.g. "Workshop (₹499)"), or typed by the payer.
+- **Confirmation is manual in v1:** the respondent can enter the 12-digit UPI reference (UTR) on the page; the owner checks it in their bank app and presses **Mark paid** / **Not received** in the sidebar or on `/payments` (a signed, 7-day link created by the sidebar). Nothing is written to the form's Sheet, so the OAuth scopes are unchanged.
+- **Money never touches ResponsePing.** Records live in `formping.formping_payments` (migration `supabase/migrations/20261229000000_formping_payments.sql`), purged after 12 months with the logs.
+- Each pay message counts as one message toward the monthly quota. When payments are on, the pay message replaces the customer auto-reply for that response. `PAYMENTS_PRO_ONLY=true` limits payments to Pro.
+
+### WhatsApp template for payments
+
+Create in WhatsApp Manager (category **Utility**, language English), then set `META_TEMPLATE_PAYMENT=responseping_payment_request` on Vercel once it is **Active**:
+
+| Part | Content |
+|------|---------|
+| Name | `responseping_payment_request` |
+| Body | `Hi {{1}}, thanks for submitting {{2}}. Please complete your payment of {{3}} using the button below. The money goes directly to the form owner.` |
+| Body samples | `Asha`, `Workshop signup`, `₹499` |
+| Footer | `Sent via ResponsePing on behalf of the form owner` |
+| Button | Visit website, "Pay now", dynamic URL `https://responseping.com/pay/{{1}}`, sample `https://responseping.com/pay/k3J9xQm2Lr8tVb1Yw4Zp0a` |
+
+Until it is approved and `META_TEMPLATE_PAYMENT` is set, the pay link is sent as text inside the approved `responseping_auto_reply` template.
+
+### Payment endpoints
+
+| Route | Auth | Purpose |
+|-------|------|---------|
+| `POST /api/payments/request` | add-on | create the record for a response and send the pay message (idempotent per response) |
+| `GET /api/payments/list?email=&form_id=` | add-on | recent payments for the sidebar + signed `/payments` link |
+| `POST /api/payments/update` | add-on | owner: `confirm` / `reject` / `reopen` |
+| `POST /api/pay/<token>` | public | pay page: `opened`, or `reference` (UTR) |
+| `POST /api/dashboard/payments` | signed link | owner actions from `/payments` |
+
 ## API reference
 
 All add-on endpoints require headers `x-formping-secret: <FORMPING_API_SECRET>` and `x-formping-google-token: <ScriptApp.getOAuthToken()>`. The backend checks that the token's verified email equals the email in the request, so one user cannot spend another user's quota. For local curl testing only, set `FORMPING_VERIFY_GOOGLE_TOKEN=false`.

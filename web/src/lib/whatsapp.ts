@@ -21,6 +21,39 @@ export interface TemplateSpec {
   name: string;
   language: string;
   paramCount: number;
+  /** Index of a URL button whose {{1}} suffix we fill (dynamic URL button). */
+  urlButtonIndex?: number;
+}
+
+/**
+ * Payment request message.
+ *
+ * Preferred: a dedicated UTILITY template with a "Pay now" URL button, set
+ * META_TEMPLATE_PAYMENT once Meta approves it:
+ *   responseping_payment_request (3 body params + URL button suffix)
+ *   Body:   "Hi {{1}}, thanks for submitting {{2}}. Please complete your payment of {{3}}
+ *            using the button below. The money goes directly to the form owner."
+ *   Footer: "Sent via ResponsePing on behalf of the form owner"
+ *   Button: URL "Pay now" -> https://responseping.com/pay/{{1}}
+ *
+ * Until then (META_TEMPLATE_PAYMENT unset) the already-approved auto-reply
+ * template carries the pay link as plain text in its third parameter.
+ */
+export function paymentTemplate(): { spec: TemplateSpec; dedicated: boolean } {
+  const language = optionalEnv("META_TEMPLATE_LANGUAGE", "en");
+  const dedicated = optionalEnv("META_TEMPLATE_PAYMENT");
+  if (dedicated) {
+    return {
+      dedicated: true,
+      spec: {
+        name: dedicated,
+        language: optionalEnv("META_TEMPLATE_PAYMENT_LANGUAGE", language),
+        paramCount: 3,
+        urlButtonIndex: 0,
+      },
+    };
+  }
+  return { dedicated: false, spec: templateFor("customer") };
 }
 
 export function templateFor(kind: MessageKind): TemplateSpec {
@@ -76,7 +109,12 @@ export interface SendResult {
   retryable?: boolean;
 }
 
-export async function sendTemplate(to: string, template: TemplateSpec, params: string[]): Promise<SendResult> {
+export async function sendTemplate(
+  to: string,
+  template: TemplateSpec,
+  params: string[],
+  buttonSuffix?: string,
+): Promise<SendResult> {
   const version = optionalEnv("META_GRAPH_API_VERSION", "v21.0");
   const phoneNumberId = requireEnv("META_PHONE_NUMBER_ID");
   const token = requireEnv("META_WHATSAPP_TOKEN");
@@ -89,9 +127,19 @@ export async function sendTemplate(to: string, template: TemplateSpec, params: s
     template: {
       name: template.name,
       language: { code: template.language },
-      components: params.length
-        ? [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }]
-        : [],
+      components: [
+        ...(params.length ? [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }] : []),
+        ...(template.urlButtonIndex !== undefined && buttonSuffix
+          ? [
+              {
+                type: "button",
+                sub_type: "url",
+                index: String(template.urlButtonIndex),
+                parameters: [{ type: "text", text: buttonSuffix }],
+              },
+            ]
+          : []),
+      ],
     },
   };
 

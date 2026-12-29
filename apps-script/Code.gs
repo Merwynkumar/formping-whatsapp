@@ -21,8 +21,21 @@ var DEFAULT_CONFIG = {
   customerEnabled: false,
   customerPhoneQuestion: '',
   customerName: '',
-  customerMessage: 'We received your response and will get back to you shortly.'
+  customerMessage: 'We received your response and will get back to you shortly.',
+  // Payments v1: owner's own UPI ID or a pasted payment link. Money goes
+  // straight to the owner; ResponsePing only sends the respondent the link.
+  paymentsEnabled: false,
+  payMode: 'upi',          // 'upi' | 'link'
+  upiId: '',
+  payeeName: '',
+  payLink: '',
+  amountMode: 'fixed',     // 'fixed' | 'question' | 'none'
+  fixedAmount: '',
+  amountQuestion: '',
+  payNote: ''
 };
+
+var UPI_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/;
 
 // -----------------------------------------------------------------------------
 // Menu + sidebar
@@ -83,7 +96,16 @@ function saveSettings(input) {
     customerEnabled: !!input.customerEnabled,
     customerPhoneQuestion: clean_(input.customerPhoneQuestion, 300),
     customerName: clean_(input.customerName, 200),
-    customerMessage: clean_(input.customerMessage, 600)
+    customerMessage: clean_(input.customerMessage, 600),
+    paymentsEnabled: !!input.paymentsEnabled,
+    payMode: input.payMode === 'link' ? 'link' : 'upi',
+    upiId: clean_(input.upiId, 256).replace(/\s+/g, ''),
+    payeeName: clean_(input.payeeName, 100),
+    payLink: clean_(input.payLink, 600),
+    amountMode: ['fixed', 'question', 'none'].indexOf(input.amountMode) >= 0 ? input.amountMode : 'fixed',
+    fixedAmount: clean_(input.fixedAmount, 12).replace(/[,\s\u20b9]/g, ''),
+    amountQuestion: clean_(input.amountQuestion, 300),
+    payNote: clean_(input.payNote, 80)
   };
 
   if (next.ownerPhone && !looksLikePhone_(next.ownerPhone)) {
@@ -92,6 +114,7 @@ function saveSettings(input) {
   if (next.customerEnabled && !next.customerPhoneQuestion) {
     throw new Error('Choose which question holds the customer\'s phone number.');
   }
+  if (next.paymentsEnabled) validatePayments_(next);
   if (next.customerEnabled) {
     var status = fetchStatus_();
     if (status.plan !== 'pro') {
@@ -157,6 +180,128 @@ function createCheckout(currency) {
 }
 
 // -----------------------------------------------------------------------------
+// Payments (called from Sidebar.html)
+// -----------------------------------------------------------------------------
+
+/** Recent payment requests for this form + a signed link to the website page. */
+function getPayments() {
+  var form = FormApp.getActiveForm();
+  return callApi_('get', '/api/payments/list?email=' + encodeURIComponent(currentEmail_()) +
+    '&form_id=' + encodeURIComponent(form.getId()));
+}
+
+/** action: 'confirm' | 'reject' | 'reopen' */
+function updatePayment(token, action) {
+  if (['confirm', 'reject', 'reopen'].indexOf(action) < 0) throw new Error('Unknown action.');
+  return callApi_('post', '/api/payments/update', { user_email: currentEmail_(), token: String(token), action: action });
+}
+
+/** Sends a payment request to the owner's own WhatsApp, using the saved settings. */
+function sendTestPayment() {
+  var form = FormApp.getActiveForm();
+  var config = getConfig_();
+  if (!config.ownerPhone) throw new Error('Add your WhatsApp number and save first.');
+  validatePayments_(config);
+  var amount = config.amountMode === 'fixed' ? config.fixedAmount : (config.amountMode === 'question' ? '1' : '');
+  return requestPayment_(config, {
+    form: form,
+    responseId: 'test-' + new Date().getTime(),
+    to: config.ownerPhone,
+    respondentName: 'there',
+    amount: amount,
+    test: true
+  });
+}
+
+function requestPayment_(config, p) {
+  var payload = {
+    user_email: currentEmail_(),
+    form_id: p.form.getId(),
+    form_title: p.form.getTitle() || 'Untitled form',
+    response_id: p.responseId,
+    test: !!p.test,
+    to: p.to,
+    default_country_code: config.defaultCountryCode,
+    respondent_name: p.respondentName || '',
+    mode: config.payMode,
+    amount: p.amount === '' || p.amount === null || p.amount === undefined ? null : Number(p.amount),
+    note: config.payNote || ''
+  };
+  if (config.payMode === 'link') {
+    payload.link_url = config.payLink;
+  } else {
+    payload.upi_id = config.upiId;
+    payload.payee_name = config.payeeName;
+  }
+  try {
+    return callApi_('post', '/api/payments/request', payload);
+  } catch (err) {
+    if (err.retryable) {
+      Utilities.sleep(2000);
+      return callApi_('post', '/api/payments/request', payload);
+    }
+    throw err;
+  }
+}
+
+function validatePayments_(c) {
+  if (!c.customerPhoneQuestion) {
+    throw new Error('Payments: choose which question holds the respondent\'s WhatsApp number.');
+  }
+  if (c.payMode === 'upi') {
+    if (!UPI_RE.test(c.upiId)) throw new Error('Payments: the UPI ID looks invalid. It should look like name@bank.');
+    if (!c.payeeName) throw new Error('Payments: add the name that payments go to.');
+  } else {
+    if (!/^https:\/\/[^\s]+\.[^\s]+/i.test(c.payLink)) {
+      throw new Error('Payments: paste the full payment link, starting with https://');
+    }
+  }
+  if (c.amountMode === 'fixed') {
+    var n = Number(c.fixedAmount);
+    if (!isFinite(n) || n < 1) throw new Error('Payments: enter the amount in rupees, e.g. 499.');
+    if (c.payMode === 'upi' && n > 100000) throw new Error('Payments: UPI allows up to \u20b91,00,000 per payment.');
+  }
+  if (c.amountMode === 'question' && !c.amountQuestion) {
+    throw new Error('Payments: choose the question that holds the amount.');
+  }
+}
+
+/** Amount in rupees for this response, or '' when there is none. */
+function amountFor_(config, response) {
+  if (config.amountMode === 'fixed') return config.fixedAmount;
+  if (config.amountMode !== 'question' || !config.amountQuestion) return '';
+  var want = config.amountQuestion.toLowerCase();
+  var items = response.getItemResponses();
+  for (var i = 0; i < items.length; i++) {
+    var title = (items[i].getItem().getTitle() || '').trim().toLowerCase();
+    if (title !== want) continue;
+    var value = items[i].getResponse();
+    var total = 0;
+    var parts = Array.isArray(value) ? value : [value];
+    parts.forEach(function (v) {
+      if (Array.isArray(v)) return; // grid answers: not amounts
+      var a = parseAmount_(v);
+      if (a) total += a;
+    });
+    return total > 0 ? String(Math.round(total * 100) / 100) : '';
+  }
+  return '';
+}
+
+/**
+ * First amount in a text: prefers a number after \u20b9 / Rs / INR
+ * ("Workshop (\u20b9499)" -> 499), else the first number ("499" -> 499).
+ */
+function parseAmount_(text) {
+  var s = String(text === null || text === undefined ? '' : text);
+  var m = s.match(/(?:\u20b9|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i) ||
+          s.match(/([0-9][0-9,]*(?:\.[0-9]{1,2})?)/);
+  if (!m) return 0;
+  var n = Number(m[1].replace(/,/g, ''));
+  return isFinite(n) && n > 0 ? n : 0;
+}
+
+// -----------------------------------------------------------------------------
 // Installable trigger handler
 // -----------------------------------------------------------------------------
 
@@ -167,7 +312,7 @@ function createCheckout(currency) {
 function onFormSubmit(e) {
   var props = PropertiesService.getDocumentProperties();
   var config = getConfig_();
-  var log = { at: new Date().toISOString(), owner: null, customer: null };
+  var log = { at: new Date().toISOString(), owner: null, customer: null, payment: null };
 
   if (!config.active || !config.ownerPhone || !e || !e.response) return;
 
@@ -189,8 +334,35 @@ function onFormSubmit(e) {
     console.error('ResponsePing owner send failed', err);
   }
 
-  // 2. Optional customer auto-reply (Pro; enforced again on the server).
-  if (config.customerEnabled && config.customerPhoneQuestion) {
+  // 2. Optional payment request to the respondent.
+  var paymentSent = false;
+  if (config.paymentsEnabled && config.customerPhoneQuestion) {
+    var payPhone = vars[config.customerPhoneQuestion.toLowerCase()];
+    if (payPhone) {
+      try {
+        requestPayment_(config, {
+          form: form,
+          responseId: e.response.getId(),
+          to: payPhone,
+          respondentName: render_(config.customerName || '', vars),
+          amount: amountFor_(config, e.response)
+        });
+        log.payment = 'sent';
+        paymentSent = true;
+      } catch (errP) {
+        log.payment = 'failed: ' + (errP.message || errP);
+        console.error('ResponsePing payment request failed', errP);
+      }
+    } else {
+      log.payment = 'skipped: no phone in answer';
+    }
+  }
+
+  // 3. Optional customer auto-reply (Pro; enforced again on the server).
+  //    Skipped when the payment message went out: it already thanks them.
+  if (paymentSent && config.customerEnabled) {
+    log.customer = 'skipped: payment message sent instead';
+  } else if (config.customerEnabled && config.customerPhoneQuestion) {
     var phone = vars[config.customerPhoneQuestion.toLowerCase()];
     if (phone) {
       try {

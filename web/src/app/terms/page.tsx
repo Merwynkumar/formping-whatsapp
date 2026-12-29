@@ -24,7 +24,7 @@ export default function Terms() {
 
       <h2>2. Plans and billing</h2>
       <ul>
-        <li>Free: 25 messages per monthly cycle, owner alerts only.</li>
+        <li>Free: 25 messages per monthly cycle, for owner alerts and payment requests.</li>
         <li>Pro: 1,000 messages per monthly cycle, including respondent auto-replies, for US$12/month or ₹499/month.</li>
         <li>Unused messages do not roll over. Test messages count toward your quota.</li>
         <li>
@@ -50,6 +50,12 @@ export default function Terms() {
       <p>
         You are responsible for the forms you connect, for the content of the messages you configure, and for informing
         respondents and obtaining any consent required by law before they are messaged.
+      </p>
+      <p>
+        If you collect payments, respondents pay you directly through your own UPI ID or payment provider.{" "}
+        {site.name} is not a payment service and never receives or holds money. You are responsible for checking and
+        confirming payments, refunds, taxes and invoices, and for following your bank&apos;s and payment provider&apos;s
+        terms.
       </p>
 
       <h2>5. Privacy</h2>

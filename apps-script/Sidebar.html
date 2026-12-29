@@ -57,6 +57,18 @@
     .muted { color: var(--muted); }
     .hidden { display: none !important; }
     #loading { color: var(--muted); padding: 24px 0; text-align: center; }
+    .seg { display: flex; border: 1px solid #c8d1cc; border-radius: 6px; overflow: hidden; }
+    .seg label { flex: 1; margin: 0; text-align: center; padding: 6px 4px; cursor: pointer; font-weight: 500; }
+    .seg input { display: none; }
+    .seg input:checked + span { color: var(--accent); }
+    .seg label:has(input:checked) { background: var(--accent-soft); }
+    .pay-row { border-top: 1px solid var(--line); padding: 8px 0; font-size: 12px; }
+    .pay-row:first-child { border-top: 0; }
+    .pay-row .top { display: flex; justify-content: space-between; gap: 6px; }
+    .pay-row .st { font-weight: 600; }
+    .pay-row .st.ok { color: var(--accent); } .pay-row .st.warn { color: var(--warn); } .pay-row .st.bad { color: var(--danger); }
+    .pay-row button { padding: 3px 8px; font-size: 12px; margin: 4px 4px 0 0; }
+    .linkbtn { background: none; border: 0; color: var(--accent); padding: 0; text-decoration: underline; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -92,6 +104,79 @@
       <div class="preview" id="ownerPreview"></div>
     </section>
 
+    <!-- Respondent (shared by auto-reply and payments) -->
+    <section>
+      <h2>Respondent</h2>
+      <label for="customerPhoneQuestion">Question with the respondent's WhatsApp number</label>
+      <select id="customerPhoneQuestion"><option value="">Select a question…</option></select>
+
+      <label for="defaultCountryCode">Default country code</label>
+      <div class="row">
+        <input type="text" id="defaultCountryCode" class="cc" placeholder="91" inputmode="numeric">
+        <span class="hint" style="margin:0">Used when a number is typed without one.</span>
+      </div>
+
+      <label for="customerName">Greeting name</label>
+      <input type="text" id="customerName" data-var-target placeholder="{{Name}}">
+      <div class="hint">Used by the auto-reply and payment messages below.</div>
+    </section>
+
+    <!-- Payments -->
+    <section>
+      <div class="toggle">
+        <h2 style="margin:0">Collect payment</h2>
+        <label class="switch">
+          <input type="checkbox" id="paymentsEnabled">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="hint">Send the respondent a WhatsApp pay link after they submit. Money goes straight to you; ResponsePing never holds it.</div>
+
+      <div id="payFields">
+        <label>Get paid by</label>
+        <div class="seg">
+          <label><input type="radio" name="payMode" value="upi"><span>My UPI ID</span></label>
+          <label><input type="radio" name="payMode" value="link"><span>Payment link</span></label>
+        </div>
+
+        <div id="upiFields">
+          <label for="upiId">UPI ID</label>
+          <input type="text" id="upiId" placeholder="yourname@okhdfcbank" autocomplete="off" spellcheck="false">
+          <label for="payeeName">Name shown to the payer</label>
+          <input type="text" id="payeeName" placeholder="Your name or business name">
+          <div class="hint">A business UPI ID is safer than a personal one if you expect many payments.</div>
+        </div>
+
+        <div id="linkFields">
+          <label for="payLink">Payment link</label>
+          <input type="text" id="payLink" placeholder="https://rzp.io/l/… or a PayPal, Stripe or Instamojo link" spellcheck="false">
+          <div class="hint">Paste a link from your own Razorpay, PayPal, Stripe or other account.</div>
+        </div>
+
+        <label for="amountMode">Amount</label>
+        <select id="amountMode">
+          <option value="fixed">Same amount for everyone</option>
+          <option value="question">From an answer (e.g. "Workshop ₹499")</option>
+          <option value="none">Payer types the amount</option>
+        </select>
+        <div id="fixedAmountRow" class="row" style="margin-top:6px">
+          <span>₹</span><input type="text" id="fixedAmount" inputmode="decimal" placeholder="499">
+        </div>
+        <div id="amountQuestionRow" style="margin-top:6px">
+          <select id="amountQuestion"><option value="">Select a question…</option></select>
+          <div class="hint">Uses the first price in the answer. Checkbox answers are added up.</div>
+        </div>
+
+        <label for="payNote">What it's for (optional)</label>
+        <input type="text" id="payNote" maxlength="50" placeholder="Workshop fee">
+
+        <div class="preview" id="payPreview"></div>
+        <div class="actions">
+          <button id="testPayBtn">Send test pay link to my WhatsApp</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Customer -->
     <section>
       <div class="toggle">
@@ -104,21 +189,10 @@
       <div class="hint" id="customerHint">Send the respondent an instant WhatsApp confirmation.</div>
 
       <div id="customerFields">
-        <label for="customerPhoneQuestion">Question with customer's phone</label>
-        <select id="customerPhoneQuestion"><option value="">Select a question…</option></select>
-
-        <label for="defaultCountryCode">Default country code</label>
-        <div class="row">
-          <input type="text" id="defaultCountryCode" class="cc" placeholder="91" inputmode="numeric">
-          <span class="hint" style="margin:0">Used when a respondent types a number without one.</span>
-        </div>
-
-        <label for="customerName">Greeting name</label>
-        <input type="text" id="customerName" data-var-target placeholder="{{Name}}">
-
         <label for="customerMessage">Reply text</label>
         <textarea id="customerMessage" data-var-target></textarea>
         <div class="preview" id="customerPreview"></div>
+        <div class="hint">When Collect payment is on, the pay message replaces this reply.</div>
       </div>
     </section>
 
@@ -126,6 +200,16 @@
       <button class="primary" id="saveBtn">Save settings</button>
       <button id="testBtn">Send Test WhatsApp</button>
     </div>
+
+    <!-- Payments list -->
+    <section id="paymentsSection" class="hidden">
+      <div class="toggle">
+        <h2 style="margin:0">Payments on this form</h2>
+        <button class="linkbtn" id="refreshPayments" type="button">Refresh</button>
+      </div>
+      <div id="paymentsList" class="hint">Loading…</div>
+      <div class="hint"><button class="linkbtn" id="allPayments" type="button">See all payments</button> on responseping.com</div>
+    </section>
 
     <!-- Plan -->
     <section style="margin-top:12px">
@@ -186,6 +270,14 @@
     $('customerName').value = c.customerName || '';
     $('customerMessage').value = c.customerMessage || '';
     $('customerEnabled').checked = !!c.customerEnabled;
+    $('paymentsEnabled').checked = !!c.paymentsEnabled;
+    setPayMode(c.payMode || 'upi');
+    $('upiId').value = c.upiId || '';
+    $('payeeName').value = c.payeeName || '';
+    $('payLink').value = c.payLink || '';
+    $('amountMode').value = c.amountMode || 'fixed';
+    $('fixedAmount').value = c.fixedAmount || '';
+    $('payNote').value = c.payNote || '';
 
     // Phone question dropdown (likely phone questions first).
     var sel = $('customerPhoneQuestion');
@@ -199,6 +291,17 @@
       sel.appendChild(o);
     });
     sel.value = c.customerPhoneQuestion || '';
+
+    // Amount question dropdown (likely price questions first).
+    var aq = $('amountQuestion');
+    while (aq.options.length > 1) aq.remove(1);
+    d.questions.slice().sort(function (a, b) { return priceScore(b.title) - priceScore(a.title); })
+      .forEach(function (q) {
+        var o = document.createElement('option');
+        o.value = q.title; o.textContent = q.title;
+        aq.appendChild(o);
+      });
+    aq.value = c.amountQuestion || '';
 
     // Variable chips.
     var chips = $('chips');
@@ -217,7 +320,28 @@
     renderLastRun(d.lastRun);
     renderStatus(d.status, d.statusError);
     $('account').textContent = 'Signed in as ' + d.email;
+    updatePayUi();
     updatePreview();
+    loadPayments();
+  }
+
+  function priceScore(t) { return /price|amount|fee|plan|ticket|package|pay|\u20b9|rs/i.test(t) ? 1 : 0; }
+
+  function getPayMode() {
+    var r = document.querySelector('input[name=payMode]:checked');
+    return r ? r.value : 'upi';
+  }
+  function setPayMode(m) {
+    document.querySelectorAll('input[name=payMode]').forEach(function (r) { r.checked = r.value === m; });
+  }
+
+  function updatePayUi() {
+    var on = $('paymentsEnabled').checked, mode = getPayMode(), am = $('amountMode').value;
+    $('payFields').classList.toggle('hidden', !on);
+    $('upiFields').classList.toggle('hidden', mode !== 'upi');
+    $('linkFields').classList.toggle('hidden', mode !== 'link');
+    $('fixedAmountRow').classList.toggle('hidden', am !== 'fixed');
+    $('amountQuestionRow').classList.toggle('hidden', am !== 'question');
   }
 
   function phoneScore(t) { return /phone|whatsapp|mobile|cell|contact/i.test(t) ? 1 : 0; }
@@ -252,6 +376,13 @@
     $('ownerPreview').textContent = 'You have a new response on your form ' + d.formTitle + '.\n\nDetails: ' +
       sampleRender($('ownerMessage').value || '{{All Answers}}') +
       '\n\nThis is an automated alert from ResponsePing for Google Forms.';
+    var am = $('amountMode').value, amt = 'your order';
+    if (am === 'fixed' && $('fixedAmount').value) amt = '\u20b9' + $('fixedAmount').value;
+    if (am === 'question' && $('amountQuestion').value) amt = '[price from ' + $('amountQuestion').value + ']';
+    var note = $('payNote').value ? ' for ' + $('payNote').value : '';
+    $('payPreview').textContent = 'Hi ' + (sampleRender($('customerName').value) || 'there') +
+      ', thank you for submitting ' + d.formTitle + '.\n\nPlease pay ' + amt + note +
+      ' here: responseping.com/pay/\u2026 The money goes directly to the form owner.';
     $('customerPreview').textContent = 'Hi ' + (sampleRender($('customerName').value) || 'there') +
       ', thank you for submitting ' + d.formTitle + '.\n\n' + sampleRender($('customerMessage').value) +
       '\n\nThis is an automated confirmation sent on behalf of the form owner via ResponsePing.';
@@ -267,6 +398,7 @@
   function renderLastRun(r) {
     if (!r) { $('lastRun').textContent = ''; return; }
     var s = 'Last response ' + new Date(r.at).toLocaleString() + ': owner ' + (r.owner || 'n/a');
+    if (r.payment) s += ', payment ' + r.payment;
     if (r.customer) s += ', customer ' + r.customer;
     $('lastRun').textContent = s;
   }
@@ -302,7 +434,16 @@
       customerEnabled: $('customerEnabled').checked,
       customerPhoneQuestion: $('customerPhoneQuestion').value,
       customerName: $('customerName').value,
-      customerMessage: $('customerMessage').value
+      customerMessage: $('customerMessage').value,
+      paymentsEnabled: $('paymentsEnabled').checked,
+      payMode: getPayMode(),
+      upiId: $('upiId').value,
+      payeeName: $('payeeName').value,
+      payLink: $('payLink').value,
+      amountMode: $('amountMode').value,
+      fixedAmount: $('fixedAmount').value,
+      amountQuestion: $('amountQuestion').value,
+      payNote: $('payNote').value
     };
   }
 
@@ -374,6 +515,93 @@
         box.appendChild(document.createTextNode(' Then reopen ResponsePing to see Pro.'));
       }, b);
     });
+  });
+
+  ['paymentsEnabled', 'amountMode'].forEach(function (id) {
+    $(id).addEventListener('change', function () { updatePayUi(); updatePreview(); });
+  });
+  document.querySelectorAll('input[name=payMode]').forEach(function (r) {
+    r.addEventListener('change', function () { updatePayUi(); updatePreview(); });
+  });
+  ['fixedAmount', 'payNote', 'amountQuestion'].forEach(function (id) {
+    $(id).addEventListener('input', updatePreview);
+    $(id).addEventListener('change', updatePreview);
+  });
+
+  $('testPayBtn').addEventListener('click', function () {
+    var btn = $('testPayBtn');
+    run('saveSettings', [collect()], function (cfg) {
+      state.data.config = cfg;
+      run('sendTestPayment', [], function (res) {
+        toast('Test pay link sent. Check WhatsApp.');
+        loadPayments();
+        refreshStatus();
+      }, btn);
+    }, btn);
+  });
+
+  // ---- Payments list ----
+  function payTone(st) {
+    if (st === 'confirmed') return 'st ok';
+    if (st === 'reference_submitted') return 'st warn';
+    if (st === 'rejected' || st === 'send_failed') return 'st bad';
+    return 'st';
+  }
+  function inr(p) { return p ? '\u20b9' + (p / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : 'no amount'; }
+
+  function loadPayments() {
+    var c = state.data && state.data.config;
+    var section = $('paymentsSection');
+    google.script.run
+      .withSuccessHandler(function (res) {
+        state.dashboardUrl = res.dashboard_url;
+        var list = res.payments || [];
+        section.classList.toggle('hidden', !list.length && !(c && c.paymentsEnabled));
+        renderPayments(list);
+      })
+      .withFailureHandler(function (err) {
+        if (c && c.paymentsEnabled) {
+          section.classList.remove('hidden');
+          $('paymentsList').textContent = 'Could not load payments: ' + (err.message || err);
+        }
+      })
+      .getPayments();
+  }
+
+  function renderPayments(list) {
+    var box = $('paymentsList');
+    box.innerHTML = '';
+    if (!list.length) { box.textContent = 'No payment requests yet.'; return; }
+    list.slice(0, 15).forEach(function (p) {
+      var row = document.createElement('div');
+      row.className = 'pay-row';
+      var top = document.createElement('div'); top.className = 'top';
+      var who = document.createElement('span');
+      who.textContent = (p.respondent_label || p.respondent_phone || 'Respondent') + (p.is_test ? ' (test)' : '') + ' \u00b7 ' + inr(p.amount_paise);
+      var st = document.createElement('span'); st.className = payTone(p.status); st.textContent = p.status_label;
+      top.appendChild(who); top.appendChild(st); row.appendChild(top);
+      var meta = document.createElement('div'); meta.className = 'muted';
+      meta.textContent = new Date(p.created_at).toLocaleString() + (p.utr ? ' \u00b7 Ref ' + p.utr : '');
+      row.appendChild(meta);
+      var acts = [];
+      if (p.status !== 'confirmed') acts.push(['confirm', 'Mark paid']);
+      if (p.status !== 'confirmed' && p.status !== 'rejected') acts.push(['reject', 'Not received']);
+      if (p.status === 'confirmed' || p.status === 'rejected') acts.push(['reopen', 'Undo']);
+      acts.forEach(function (a) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = a[1];
+        b.addEventListener('click', function () {
+          run('updatePayment', [p.token, a[0]], function () { loadPayments(); }, b);
+        });
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+    });
+  }
+
+  $('refreshPayments').addEventListener('click', loadPayments);
+  $('allPayments').addEventListener('click', function () {
+    if (state.dashboardUrl) window.open(state.dashboardUrl, '_blank', 'noopener');
+    else toast('Payments are still loading. Try again in a moment.', true);
   });
 
   function refreshStatus() {

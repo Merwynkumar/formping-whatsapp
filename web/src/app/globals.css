@@ -91,3 +91,57 @@ a { color: var(--accent); }
 .legal li { margin-bottom: 6px; }
 .footer { border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted); font-size: 14px; }
 .footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Pay page ---------- */
+.pay { padding: 40px 16px 56px; max-width: 460px; text-align: center; }
+.pay-for { color: var(--muted); margin: 0 0 4px; font-size: 15px; }
+.pay-amount { font-size: 44px; margin: 0; letter-spacing: -0.02em; }
+.pay-to { margin: 4px 0 20px; color: var(--muted); }
+.pay-test { background: #fff4d6; color: #6b4b00; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.pay-banner { border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+.pay-banner.ok { background: #e6f4ec; color: #0b5c31; }
+.pay-banner.warn { background: #fdecea; color: #8a1c14; }
+.pay-actions { display: flex; flex-direction: column; gap: 18px; }
+.pay-btn { display: block; width: 100%; text-align: center; }
+.pay-hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.pay-qr { order: 0; }
+.pay-qr-img { display: inline-block; background: #fff; padding: 10px; border-radius: 14px; border: 1px solid var(--line); line-height: 0; }
+.pay-qr-img svg { width: 220px; height: 220px; }
+.pay-mobile { order: 1; }
+.pay-copy { order: 2; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.pay-copy > div { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.pay-copy code { flex: 1; font-size: 15px; word-break: break-all; }
+.pay-label { color: var(--muted); font-size: 13px; width: 62px; flex: none; }
+.pay-copy button, .pay-ref button {
+  font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer;
+}
+.pay-ref { order: 3; text-align: left; border-top: 1px solid var(--line); padding-top: 16px; }
+.pay-ref label { font-weight: 600; display: block; margin-bottom: 6px; }
+.pay-ref-row { display: flex; gap: 8px; }
+.pay-ref input { flex: 1; min-width: 0; font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.pay-ref button[type=submit] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+.pay-ref button:disabled { opacity: .55; cursor: default; }
+.pay-msg { font-size: 14px; margin: 8px 0 0; color: var(--accent); }
+.pay-msg.err { color: #c5221f; }
+.pay-fine { color: var(--muted); font-size: 12px; margin-top: 28px; }
+/* Phones: app button first, QR after. */
+@media (pointer: coarse) and (max-width: 700px) {
+  .pay-mobile { order: 0; }
+  .pay-qr { order: 1; }
+}
+/* Computers: QR first; the app button rarely works there. */
+@media (pointer: fine) {
+  .pay-mobile .pay-hint::after { content: " On a computer, scan the QR code with your phone instead."; }
+}
+
+/* ---------- Owner payments page ---------- */
+.pm { padding: 32px 16px 56px; }
+.pm table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pm th, .pm td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pm th { color: var(--muted); font-weight: 600; font-size: 13px; }
+.pm .st { font-weight: 600; }
+.pm .st.ok { color: #128c4a; } .pm .st.warn { color: #b06000; } .pm .st.bad { color: #c5221f; }
+.pm button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 4px 8px; cursor: pointer; margin: 0 4px 4px 0; }
+.pm .muted { color: var(--muted); }
+.pm .scroll { overflow-x: auto; }
