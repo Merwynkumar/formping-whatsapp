@@ -6,7 +6,9 @@ interface Row {
   token?: string;
   form_title?: string;
   is_test?: boolean;
-  mode?: "upi" | "link";
+  mode?: "upi" | "link" | "razorpay";
+  confirmed_by?: "owner" | "gateway" | null;
+  gateway_payment_id?: string | null;
   amount_paise?: number | null;
   note?: string | null;
   respondent_label?: string | null;
@@ -88,11 +90,12 @@ export default function PaymentsTable({ t, initial }: { t: string; initial: Row[
                 </td>
                 <td>
                   {inr(r.amount_paise)}
-                  <div className="muted">{r.mode === "upi" ? "UPI" : "Link"}</div>
+                  <div className="muted">{r.mode === "upi" ? "UPI" : r.mode === "razorpay" ? "Razorpay" : "Link"}</div>
                 </td>
                 <td className={tone(r.status)}>{r.status_label}</td>
-                <td>{r.utr || <span className="muted">–</span>}</td>
+                <td>{r.gateway_payment_id || r.utr || <span className="muted">–</span>}</td>
                 <td>
+                  {r.confirmed_by === "gateway" ? <span className="muted">Confirmed by Razorpay</span> : (<>
                   {r.status !== "confirmed" && (
                     <button disabled={busy === r.token} onClick={() => act(r.token!, "confirm")}>Mark paid</button>
                   )}
@@ -102,6 +105,7 @@ export default function PaymentsTable({ t, initial }: { t: string; initial: Row[
                   {(r.status === "confirmed" || r.status === "rejected") && (
                     <button disabled={busy === r.token} onClick={() => act(r.token!, "reopen")}>Undo</button>
                   )}
+                  </>)}
                 </td>
               </tr>
             ))}

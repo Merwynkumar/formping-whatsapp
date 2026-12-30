@@ -270,6 +270,31 @@ Create in WhatsApp Manager (category **Utility**, language English), then set `M
 
 Until it is approved and `META_TEMPLATE_PAYMENT` is set, the pay link is sent as text inside the approved `responseping_auto_reply` template.
 
+### Razorpay auto-confirm (Pro)
+
+Form owners on Pro can choose **Razorpay** in the sidebar. They connect their own Razorpay account on `responseping.com/connect/razorpay` (opened from the sidebar with a 30-minute signed link) by pasting a Key ID and Key Secret. The key is checked with one read call and the secret is stored AES-256-GCM encrypted with `RP_GATEWAY_ENC_KEY`, which lives only in Vercel.
+
+For each response, ResponsePing creates a Razorpay payment link in the owner's account (`reference_id` = the payment token, `notes.app = responseping`) and sends the usual Pay now WhatsApp message to `/pay/<token>`, which forwards to Razorpay. The payment turns `confirmed` (`confirmed_by = gateway`) when any of these sees it paid:
+
+1. the payer's return to `/pay/<token>/return` (signature `HMAC(link_id|reference_id|status|payment_id)` with the key secret),
+2. the owner's optional webhook `POST /api/webhooks/razorpay-owner/<webhook id>` (event `payment_link.paid`, secret shown on the connect page),
+3. a status check when the owner opens their payments list or the payer reopens the pay page (at most once a minute per link).
+
+The first one sends the respondent a WhatsApp receipt and, when the owner's number is set, a "payment received" alert. Both count toward the monthly quota. Full phone numbers are kept encrypted only until then.
+
+### WhatsApp template for receipts
+
+Create in WhatsApp Manager (category **Utility**, language English), then set `META_TEMPLATE_RECEIPT=responseping_payment_receipt` on Vercel once it is **Active**:
+
+| Part | Content |
+|------|---------|
+| Name | `responseping_payment_receipt` |
+| Body | `Hi {{1}}, we received your payment of {{2}} for {{3}}. Payment ID: {{4}}. Thank you!` |
+| Body samples | `Asha`, `₹499`, `Workshop signup`, `pay_Nd8xY2kLm3QpRs` |
+| Footer | `Sent via ResponsePing on behalf of the form owner` |
+
+Until then the receipt is sent inside the approved `responseping_auto_reply` template.
+
 ### Payment endpoints
 
 | Route | Auth | Purpose |

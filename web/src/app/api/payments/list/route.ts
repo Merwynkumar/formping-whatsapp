@@ -1,5 +1,6 @@
 import { authenticateAddon } from "@/lib/auth";
 import { error, json } from "@/lib/http";
+import { refreshOpenLinks } from "@/lib/gateway";
 import { cleanText, listOwnerPayments, payBase, signDashboard, statusLabel, type PayStatus } from "@/lib/payments";
 
 export const runtime = "nodejs";
@@ -18,10 +19,17 @@ export async function GET(req: Request) {
   const formId = cleanText(url.searchParams.get("form_id"), 200) || undefined;
 
   try {
-    const rows = await listOwnerPayments(auth.email, formId, 30);
+    let rows = await listOwnerPayments(auth.email, formId, 30);
+    // Ask Razorpay about open auto-confirm links, in case a payer paid but
+    // never came back and no webhook is set up.
+    const marked = await refreshOpenLinks(auth.email, rows as never).catch((err) => {
+      console.error("[formping] refresh links error", err);
+      return 0;
+    });
+    if (marked) rows = await listOwnerPayments(auth.email, formId, 30);
     return json({
       ok: true,
-      payments: rows.map((r) => ({ ...r, status_label: statusLabel(r.status as PayStatus) })),
+      payments: rows.map((r) => ({ ...r, status_label: statusLabel(r.status as PayStatus, r.confirmed_by) })),
       dashboard_url: `${payBase(url.origin)}/payments?t=${encodeURIComponent(signDashboard(auth.email))}`,
     });
   } catch (err) {

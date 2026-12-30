@@ -12,7 +12,7 @@ import { site } from "./site";
  * can see who says they paid and mark it confirmed.
  */
 
-export type PayMode = "upi" | "link";
+export type PayMode = "upi" | "link" | "razorpay";
 export type PayStatus =
   | "pending"
   | "sent"
@@ -48,15 +48,22 @@ export interface PaymentRow {
   decided_at: string | null;
   created_at: string;
   updated_at: string;
+  gateway_link_id: string | null;
+  gateway_link_url: string | null;
+  gateway_payment_id: string | null;
+  gateway_checked_at: string | null;
+  paid_at: string | null;
+  confirmed_by: "owner" | "gateway" | null;
+  receipt_status: "sent" | "failed" | "skipped_quota" | "skipped_no_phone" | null;
 }
 
 /** Fields the owner (sidebar / dashboard) may see. */
 export const OWNER_FIELDS =
-  "token, form_id, form_title, is_test, mode, amount_paise, currency, note, respondent_label, respondent_phone, status, utr, error, opened_at, reference_at, decided_at, created_at";
+  "token, form_id, form_title, is_test, mode, amount_paise, currency, note, respondent_label, respondent_phone, status, utr, error, opened_at, reference_at, decided_at, created_at, confirmed_by, gateway_link_id, gateway_payment_id, gateway_checked_at, paid_at, receipt_status";
 
 /** Fields the public pay page needs. Never the owner's email. */
 export const PUBLIC_FIELDS =
-  "token, form_title, mode, upi_id, payee_name, link_url, amount_paise, currency, note, status, utr, is_test";
+  "token, form_title, mode, upi_id, payee_name, link_url, amount_paise, currency, note, status, utr, is_test, gateway_link_url, gateway_payment_id, confirmed_by";
 
 // UPI lets one P2P payment go up to ₹1,00,000 (some categories higher).
 // Payment links can be bigger; cap at ₹1 crore as a sanity limit.
@@ -148,7 +155,7 @@ export function normalizeReference(value: unknown, mode: PayMode): string | null
   if (typeof value !== "string") return null;
   const v = value.trim().replace(/\s+/g, "");
   if (mode === "upi") return /^\d{12}$/.test(v) ? v : null;
-  return /^[A-Za-z0-9_\-./]{4,40}$/.test(v) ? v : null;
+  return /^[A-Za-z0-9_\-./]{4,40}$/.test(v) ? v : null; // link and razorpay
 }
 
 export function newToken(): string {
@@ -179,22 +186,43 @@ export function payBase(origin?: string): string {
 // sidebar creates for the signed-in Google user).
 // -----------------------------------------------------------------------------
 
-function dashboardKey(): Buffer {
-  return createHmac("sha256", requireEnv("FORMPING_API_SECRET")).update("responseping-dashboard-v1").digest();
+// Each purpose has its own key, so a 7-day payments link can never be used
+// to change the owner's Razorpay connection.
+type LinkPurpose = "dashboard" | "connect";
+
+function purposeKey(purpose: LinkPurpose): Buffer {
+  return createHmac("sha256", requireEnv("FORMPING_API_SECRET")).update(`responseping-${purpose}-v1`).digest();
 }
 
-export function signDashboard(email: string, ttlSeconds = 7 * 24 * 3600): string {
+function signFor(purpose: LinkPurpose, email: string, ttlSeconds: number): string {
   const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
   const body = Buffer.from(JSON.stringify({ e: email, x: exp })).toString("base64url");
-  const sig = createHmac("sha256", dashboardKey()).update(body).digest("base64url");
+  const sig = createHmac("sha256", purposeKey(purpose)).update(body).digest("base64url");
   return `${body}.${sig}`;
 }
 
+export function signDashboard(email: string, ttlSeconds = 7 * 24 * 3600): string {
+  return signFor("dashboard", email, ttlSeconds);
+}
+
 export function verifyDashboard(token: unknown): string | null {
+  return verifyFor("dashboard", token);
+}
+
+/** Short-lived link to the Razorpay connect page (30 minutes). */
+export function signConnect(email: string, ttlSeconds = 30 * 60): string {
+  return signFor("connect", email, ttlSeconds);
+}
+
+export function verifyConnect(token: unknown): string | null {
+  return verifyFor("connect", token);
+}
+
+function verifyFor(purpose: LinkPurpose, token: unknown): string | null {
   if (typeof token !== "string" || token.length > 600) return null;
   const [body, sig] = token.split(".");
   if (!body || !sig) return null;
-  const expected = createHmac("sha256", dashboardKey()).update(body).digest();
+  const expected = createHmac("sha256", purposeKey(purpose)).update(body).digest();
   let given: Buffer;
   try {
     given = Buffer.from(sig, "base64url");
@@ -236,6 +264,23 @@ export async function getPublicPayment(token: string) {
     | "status"
     | "utr"
     | "is_test"
+    | "gateway_link_url"
+    | "gateway_payment_id"
+    | "confirmed_by"
+  > | null;
+}
+
+/** Server-only fields for a status check from the pay page. Never sent to the browser. */
+export async function getPaymentForRefresh(token: string) {
+  const { data, error } = await db()
+    .from("formping_payments")
+    .select("token, owner_email, mode, status, gateway_link_id, gateway_checked_at, created_at")
+    .eq("token", token)
+    .maybeSingle();
+  if (error) throw new Error(`load payment failed: ${error.message}`);
+  return data as Pick<
+    PaymentRow,
+    "token" | "owner_email" | "mode" | "status" | "gateway_link_id" | "gateway_checked_at" | "created_at"
   > | null;
 }
 
@@ -264,21 +309,29 @@ export async function ownerDecide(email: string, token: string, action: OwnerAct
   const now = new Date().toISOString();
   const { data: row, error: readErr } = await db()
     .from("formping_payments")
-    .select("status, utr")
+    .select("status, utr, confirmed_by")
     .eq("owner_email", email)
     .eq("token", token)
     .maybeSingle();
   if (readErr) throw new Error(`load payment failed: ${readErr.message}`);
   if (!row) return null;
+  // Razorpay already proved this one paid; the owner can't undo it here.
+  if (row.confirmed_by === "gateway") return "locked" as const;
 
   let next = ACTION_STATUS[action];
   if (action === "reopen") next = row.utr ? "reference_submitted" : "sent";
 
   const { data, error } = await db()
     .from("formping_payments")
-    .update({ status: next, decided_at: action === "reopen" ? null : now, updated_at: now })
+    .update({
+      status: next,
+      decided_at: action === "reopen" ? null : now,
+      confirmed_by: action === "confirm" ? "owner" : null,
+      updated_at: now,
+    })
     .eq("owner_email", email)
     .eq("token", token)
+    .or("confirmed_by.is.null,confirmed_by.eq.owner")
     .select(OWNER_FIELDS)
     .maybeSingle();
   if (error) throw new Error(`update payment failed: ${error.message}`);
@@ -286,7 +339,8 @@ export async function ownerDecide(email: string, token: string, action: OwnerAct
 }
 
 /** Status label for owners and respondents. */
-export function statusLabel(status: PayStatus | undefined): string {
+export function statusLabel(status: PayStatus | undefined, confirmedBy?: string | null): string {
+  if (status === "confirmed" && confirmedBy === "gateway") return "Paid (Razorpay)";
   switch (status) {
     case "pending":
       return "Preparing";

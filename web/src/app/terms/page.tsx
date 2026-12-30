@@ -25,7 +25,10 @@ export default function Terms() {
       <h2>2. Plans and billing</h2>
       <ul>
         <li>Free: 25 messages per monthly cycle, for owner alerts and payment requests.</li>
-        <li>Pro: 1,000 messages per monthly cycle, including respondent auto-replies, for US$12/month or ₹499/month.</li>
+        <li>
+          Pro: 1,000 messages per monthly cycle, including respondent auto-replies and Razorpay auto-confirm with
+          WhatsApp receipts, for US$12/month or ₹499/month. Receipts and payment alerts count as messages.
+        </li>
         <li>Unused messages do not roll over. Test messages count toward your quota.</li>
         <li>
           Pro renews automatically each month through Razorpay until cancelled. You can cancel at any time; the plan
@@ -56,6 +59,11 @@ export default function Terms() {
         {site.name} is not a payment service and never receives or holds money. You are responsible for checking and
         confirming payments, refunds, taxes and invoices, and for following your bank&apos;s and payment provider&apos;s
         terms.
+      </p>
+      <p>
+        If you connect your own Razorpay account, payment links are created in your account with the key you provide,
+        and payments are settled to you by Razorpay under your agreement with Razorpay. A payment is shown as paid when
+        Razorpay reports it paid. Keep your key secret safe, and regenerate it in Razorpay if you think it was exposed.
       </p>
 
       <h2>5. Privacy</h2>

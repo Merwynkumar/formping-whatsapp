@@ -145,3 +145,20 @@ a { color: var(--accent); }
 .pm button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 4px 8px; cursor: pointer; margin: 0 4px 4px 0; }
 .pm .muted { color: var(--muted); }
 .pm .scroll { overflow-x: auto; }
+
+/* Connect Razorpay page */
+.cx { padding: 32px 16px 56px; }
+.cx-body { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
+.cx-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.cx-card h2 { margin: 0 0 4px; font-size: 18px; }
+.cx-card input { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.cx-card label { font-weight: 600; margin-top: 4px; }
+.cx-card .btn { align-self: flex-start; }
+.cx-ok { margin: 0; font-weight: 600; color: #0b5c31; }
+.cx-steps { margin: 0 0 6px; padding-left: 20px; }
+.cx-copy { display: flex; align-items: center; gap: 8px; }
+.cx-copy span { width: 52px; flex: none; color: var(--muted); font-size: 13px; }
+.cx-copy code { flex: 1; word-break: break-all; font-size: 13px; }
+.cx-copy button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.small { font-size: 13px; }
+.cx .st { font-weight: 600; margin: 4px 0 0; } .cx .st.ok { color: #128c4a; } .cx .st.bad { color: #c5221f; }

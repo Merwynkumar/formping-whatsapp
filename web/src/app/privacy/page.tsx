@@ -56,6 +56,13 @@ export default function Privacy() {
           or hold the money, and we never see card or bank details.
         </li>
         <li>
+          If you connect your own Razorpay account (Pro): your Razorpay Key ID and Key Secret, and a webhook secret we
+          create for you. The secrets are stored encrypted and are never shown back. For each Razorpay payment we also
+          keep the Razorpay payment link and payment IDs, the time it was paid, and the respondent&apos;s and your
+          WhatsApp numbers in encrypted form until the receipt and your &quot;payment received&quot; alert are sent,
+          after which the full numbers are deleted. You can disconnect at any time, which deletes the keys.
+        </li>
+        <li>
           Your add-on settings (your WhatsApp number, message layout, which question holds the respondent&apos;s phone)
           are saved inside your Google Form&apos;s own add-on storage, not on our servers.
         </li>
@@ -89,6 +96,10 @@ export default function Privacy() {
         <li>Supabase: database hosting for the account and log data listed above.</li>
         <li>Vercel: hosting for this website and API.</li>
         <li>Razorpay: payment processing for Pro subscriptions.</li>
+        <li>
+          Your own Razorpay account, if you connect it: we send it the amount, the form title, the respondent&apos;s name
+          and phone number, to create the payment link the respondent pays you through.
+        </li>
       </ul>
 
       <h2>6. Respondents</h2>

@@ -137,6 +137,7 @@
         <div class="seg">
           <label><input type="radio" name="payMode" value="upi"><span>My UPI ID</span></label>
           <label><input type="radio" name="payMode" value="link"><span>Payment link</span></label>
+          <label><input type="radio" name="payMode" value="razorpay"><span>Razorpay <span class="badge">PRO</span></span></label>
         </div>
 
         <div id="upiFields">
@@ -151,6 +152,16 @@
           <label for="payLink">Payment link</label>
           <input type="text" id="payLink" placeholder="https://rzp.io/l/… or a PayPal, Stripe or Instamojo link" spellcheck="false">
           <div class="hint">Paste a link from your own Razorpay, PayPal, Stripe or other account.</div>
+        </div>
+
+        <div id="rzpFields">
+          <div class="hint">Payments turn Paid by themselves and the payer gets a WhatsApp receipt. Uses your own Razorpay account.</div>
+          <div class="hint" id="rzpStatus">Checking your Razorpay connection…</div>
+          <div class="actions">
+            <button type="button" id="rzpConnectBtn">Connect Razorpay</button>
+            <button type="button" class="linkbtn" id="rzpRecheck">Check again</button>
+          </div>
+          <div class="hint" id="rzpLink"></div>
         </div>
 
         <label for="amountMode">Amount</label>
@@ -341,6 +352,11 @@
     $('payFields').classList.toggle('hidden', !on);
     $('upiFields').classList.toggle('hidden', mode !== 'upi');
     $('linkFields').classList.toggle('hidden', mode !== 'link');
+    $('rzpFields').classList.toggle('hidden', mode !== 'razorpay');
+    var noneOpt = $('amountMode').querySelector('option[value=none]');
+    noneOpt.disabled = mode === 'razorpay';
+    if (mode === 'razorpay' && am === 'none') { $('amountMode').value = 'fixed'; am = 'fixed'; }
+    if (on && mode === 'razorpay' && !state.rzp) loadRazorpay();
     $('fixedAmountRow').classList.toggle('hidden', am !== 'fixed');
     $('amountQuestionRow').classList.toggle('hidden', am !== 'question');
   }
@@ -543,6 +559,46 @@
     }, btn);
   });
 
+  // ---- Razorpay connection ----
+  function loadRazorpay() {
+    state.rzp = 'loading';
+    $('rzpStatus').textContent = 'Checking your Razorpay connection\u2026';
+    google.script.run
+      .withSuccessHandler(function (res) { state.rzp = res; renderRazorpay(); })
+      .withFailureHandler(function (err) {
+        state.rzp = null;
+        $('rzpStatus').textContent = 'Could not check Razorpay: ' + (err.message || err);
+      })
+      .getRazorpayConnection();
+  }
+  function renderRazorpay() {
+    var r = state.rzp; if (!r || r === 'loading') return;
+    var c = r.connection || {};
+    var s = c.connected
+      ? 'Connected: key ' + c.key_id_hint + (c.key_mode === 'live' ? ' (live)' : ' (test mode, no real money)') + '.'
+      : 'Not connected yet.';
+    if (c.connected) s += c.webhook_seen_at ? ' Webhook working.' : ' Webhook optional, see the connect page.';
+    if (!r.pro) s += ' Razorpay auto-confirm needs Pro.';
+    $('rzpStatus').textContent = s;
+    $('rzpConnectBtn').textContent = c.connected ? 'Manage Razorpay' : 'Connect Razorpay';
+  }
+  $('rzpConnectBtn').addEventListener('click', function () {
+    var b = $('rzpConnectBtn');
+    // A fresh link each time: the connect page link lasts 30 minutes.
+    run('getRazorpayConnection', [], function (res) {
+      state.rzp = res; renderRazorpay();
+      var w = window.open(res.connect_url, '_blank');
+      var box = $('rzpLink'); box.textContent = '';
+      var a = document.createElement('a');
+      a.href = res.connect_url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'Open the Razorpay connect page';
+      box.appendChild(document.createTextNode(w ? 'Opened in a new tab. ' : ''));
+      box.appendChild(a);
+      box.appendChild(document.createTextNode('. Then press Check again.'));
+    }, b);
+  });
+  $('rzpRecheck').addEventListener('click', loadRazorpay);
+
   // ---- Payments list ----
   function payTone(st) {
     if (st === 'confirmed') return 'st ok';
@@ -584,9 +640,12 @@
       var st = document.createElement('span'); st.className = payTone(p.status); st.textContent = p.status_label;
       top.appendChild(who); top.appendChild(st); row.appendChild(top);
       var meta = document.createElement('div'); meta.className = 'muted';
-      meta.textContent = new Date(p.created_at).toLocaleString() + (p.utr ? ' \u00b7 Ref ' + p.utr : '');
+      var ref = p.gateway_payment_id && p.gateway_payment_id !== 'paid' ? p.gateway_payment_id : p.utr;
+      meta.textContent = new Date(p.created_at).toLocaleString() + (ref ? ' \u00b7 Ref ' + ref : '') +
+        (p.receipt_status === 'sent' ? ' \u00b7 receipt sent' : '');
       row.appendChild(meta);
       var acts = [];
+      if (p.confirmed_by === 'gateway') { box.appendChild(row); return; }
       if (p.status !== 'confirmed') acts.push(['confirm', 'Mark paid']);
       if (p.status !== 'confirmed' && p.status !== 'rejected') acts.push(['reject', 'Not received']);
       if (p.status === 'confirmed' || p.status === 'rejected') acts.push(['reopen', 'Undo']);

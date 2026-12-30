@@ -25,7 +25,7 @@ var DEFAULT_CONFIG = {
   // Payments v1: owner's own UPI ID or a pasted payment link. Money goes
   // straight to the owner; ResponsePing only sends the respondent the link.
   paymentsEnabled: false,
-  payMode: 'upi',          // 'upi' | 'link'
+  payMode: 'upi',          // 'upi' | 'link' | 'razorpay' (Pro: auto-confirm)
   upiId: '',
   payeeName: '',
   payLink: '',
@@ -98,7 +98,7 @@ function saveSettings(input) {
     customerName: clean_(input.customerName, 200),
     customerMessage: clean_(input.customerMessage, 600),
     paymentsEnabled: !!input.paymentsEnabled,
-    payMode: input.payMode === 'link' ? 'link' : 'upi',
+    payMode: ['link', 'razorpay'].indexOf(input.payMode) >= 0 ? input.payMode : 'upi',
     upiId: clean_(input.upiId, 256).replace(/\s+/g, ''),
     payeeName: clean_(input.payeeName, 100),
     payLink: clean_(input.payLink, 600),
@@ -115,6 +115,13 @@ function saveSettings(input) {
     throw new Error('Choose which question holds the customer\'s phone number.');
   }
   if (next.paymentsEnabled) validatePayments_(next);
+  if (next.paymentsEnabled && next.payMode === 'razorpay') {
+    var rzp = getRazorpayConnection();
+    if (!rzp.pro) throw new Error('Razorpay auto-confirm is a Pro feature. Upgrade, or choose My UPI ID or Payment link.');
+    if (!rzp.connection || !rzp.connection.connected) {
+      throw new Error('Payments: connect your Razorpay account first (Connect Razorpay button).');
+    }
+  }
   if (next.customerEnabled) {
     var status = fetchStatus_();
     if (status.plan !== 'pro') {
@@ -190,6 +197,14 @@ function getPayments() {
     '&form_id=' + encodeURIComponent(form.getId()));
 }
 
+/**
+ * Razorpay auto-confirm: whether this user is Pro, their connection (never
+ * the keys) and a 30-minute link to the connect page on responseping.com.
+ */
+function getRazorpayConnection() {
+  return callApi_('get', '/api/razorpay/connect-link?email=' + encodeURIComponent(currentEmail_()));
+}
+
 /** action: 'confirm' | 'reject' | 'reopen' */
 function updatePayment(token, action) {
   if (['confirm', 'reject', 'reopen'].indexOf(action) < 0) throw new Error('Unknown action.');
@@ -229,6 +244,9 @@ function requestPayment_(config, p) {
   };
   if (config.payMode === 'link') {
     payload.link_url = config.payLink;
+  } else if (config.payMode === 'razorpay') {
+    // Optional "payment received" alert to the owner. Not on test links.
+    if (!p.test && config.ownerPhone) payload.owner_phone = config.ownerPhone;
   } else {
     payload.upi_id = config.upiId;
     payload.payee_name = config.payeeName;
@@ -251,10 +269,12 @@ function validatePayments_(c) {
   if (c.payMode === 'upi') {
     if (!UPI_RE.test(c.upiId)) throw new Error('Payments: the UPI ID looks invalid. It should look like name@bank.');
     if (!c.payeeName) throw new Error('Payments: add the name that payments go to.');
-  } else {
+  } else if (c.payMode === 'link') {
     if (!/^https:\/\/[^\s]+\.[^\s]+/i.test(c.payLink)) {
       throw new Error('Payments: paste the full payment link, starting with https://');
     }
+  } else if (c.amountMode === 'none') {
+    throw new Error('Payments: Razorpay needs an amount. Choose a fixed amount or an answer with the price.');
   }
   if (c.amountMode === 'fixed') {
     var n = Number(c.fixedAmount);

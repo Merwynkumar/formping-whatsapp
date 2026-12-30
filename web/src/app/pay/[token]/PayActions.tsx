@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 interface Props {
   token: string;
-  mode: "upi" | "link";
+  mode: "upi" | "link" | "razorpay";
   upiUrl: string;
   qrSvg: string;
   upiId: string;
@@ -112,7 +112,20 @@ export default function PayActions(p: Props) {
         </div>
       )}
 
-      {!p.closed && (
+      {!p.closed && p.mode === "razorpay" && (
+        <div className="pay-link">
+          {p.linkUrl ? (
+            <a className="btn pay-btn" href={p.linkUrl} rel="noopener noreferrer nofollow">
+              Pay {p.amountText} with Razorpay
+            </a>
+          ) : (
+            <p className="pay-msg err">This payment link isn&apos;t ready. Please contact the form owner.</p>
+          )}
+          <p className="pay-hint">UPI, cards, netbanking and wallets. After paying you come back here, and your WhatsApp receipt follows.</p>
+        </div>
+      )}
+
+      {!p.closed && p.mode !== "razorpay" && (
         <form className="pay-ref" onSubmit={submit}>
           <label htmlFor="ref">
             {saved ? "Payment reference sent" : "Already paid? Add your payment reference"}

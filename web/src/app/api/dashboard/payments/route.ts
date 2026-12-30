@@ -25,7 +25,10 @@ export async function POST(req: Request) {
   try {
     const row = await ownerDecide(email, body.token, action);
     if (!row) return error(404, "not_found", "Payment not found.");
-    return json({ ok: true, payment: { ...row, status_label: statusLabel(row.status as PayStatus) } });
+    if (row === "locked") {
+      return error(409, "gateway_confirmed", "Razorpay confirmed this payment, so it can't be changed here.");
+    }
+    return json({ ok: true, payment: { ...row, status_label: statusLabel(row.status as PayStatus, row.confirmed_by) } });
   } catch (err) {
     console.error("[formping] dashboard update error", err);
     return error(500, "server_error", "Could not update the payment.");
