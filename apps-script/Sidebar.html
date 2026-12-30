@@ -169,6 +169,7 @@
 
         <label for="payNote">What it's for (optional)</label>
         <input type="text" id="payNote" maxlength="50" placeholder="Workshop fee">
+        <div class="hint">Shown on the pay page.</div>
 
         <div class="preview" id="payPreview"></div>
         <div class="actions">
@@ -379,10 +380,12 @@
     var am = $('amountMode').value, amt = 'your order';
     if (am === 'fixed' && $('fixedAmount').value) amt = '\u20b9' + $('fixedAmount').value;
     if (am === 'question' && $('amountQuestion').value) amt = '[price from ' + $('amountQuestion').value + ']';
-    var note = $('payNote').value ? ' for ' + $('payNote').value : '';
+    // Matches the approved WhatsApp template (responseping_payment_request).
+    // "What it's for" shows on the pay page, not in the WhatsApp message.
     $('payPreview').textContent = 'Hi ' + (sampleRender($('customerName').value) || 'there') +
-      ', thank you for submitting ' + d.formTitle + '.\n\nPlease pay ' + amt + note +
-      ' here: responseping.com/pay/\u2026 The money goes directly to the form owner.';
+      ', thanks for submitting ' + d.formTitle + '. Please complete your payment of ' + amt +
+      ' using the button below. The money goes directly to the form owner.' +
+      '\n\nSent via ResponsePing on behalf of the form owner\n\n[ Pay now ]';
     $('customerPreview').textContent = 'Hi ' + (sampleRender($('customerName').value) || 'there') +
       ', thank you for submitting ' + d.formTitle + '.\n\n' + sampleRender($('customerMessage').value) +
       '\n\nThis is an automated confirmation sent on behalf of the form owner via ResponsePing.';
