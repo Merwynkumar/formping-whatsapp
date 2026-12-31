@@ -46,8 +46,8 @@ export default function Home() {
             instant confirmation too. No Meta or Twilio account to set up.
           </p>
           <div className="cta-row">
-            <a className="btn" href={`mailto:${site.supportEmail}?subject=Early%20access`}>
-              Get early access
+            <a className="btn" href={site.marketplaceUrl}>
+              Install free
             </a>
             <Link className="btn ghost" href="#how">
               See how it works
@@ -146,6 +146,7 @@ export default function Home() {
             <ul>
               <li>25 WhatsApp messages / month</li>
               <li>Owner alerts</li>
+              <li>Collect payments by UPI ID or payment link</li>
               <li>Variable mapping</li>
             </ul>
           </div>
@@ -158,11 +159,15 @@ export default function Home() {
             <ul>
               <li>1,000 WhatsApp messages / month</li>
               <li>Owner alerts + respondent auto-replies</li>
+              <li>Collect payments by UPI ID or payment link</li>
               <li>Priority email support</li>
             </ul>
           </div>
         </div>
-        <p className="note center">Payments are processed by Razorpay. Cancel any time.</p>
+        <p className="note center">
+          Each payment message counts as one WhatsApp message, and the money you collect goes straight to you. Pro is
+          billed through Razorpay. Cancel any time.
+        </p>
       </section>
 
       <section className="section wrap narrow" id="faq">
@@ -178,9 +183,9 @@ export default function Home() {
       <section className="section wrap">
         <div className="closing">
           <h2>Never miss a form response again.</h2>
-          <p>Get early access to {site.name}.</p>
-          <a className="btn light" href={`mailto:${site.supportEmail}?subject=Early%20access`}>
-            Get early access
+          <p>Install {site.name} free from the Google Workspace Marketplace.</p>
+          <a className="btn light" href={site.marketplaceUrl}>
+            Install free
           </a>
         </div>
         <p className="note center disclaimer">
