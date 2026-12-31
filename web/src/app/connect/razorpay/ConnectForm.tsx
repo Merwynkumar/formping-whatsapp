@@ -99,6 +99,10 @@ export default function ConnectForm({ t, initial, webhook }: Props) {
         <ol className="cx-steps">
           <li>Open the Razorpay Dashboard and go to Accounts &amp; Settings → API Keys.</li>
           <li>Generate a key (use Test mode first to try it). Razorpay shows the Key Secret only once.</li>
+          <li>
+            If another app or website already uses your Razorpay key, don&apos;t regenerate it, because that stops the
+            other app. Paste the same Key Secret you saved for it.
+          </li>
           <li>Paste the Key ID and Key Secret here.</li>
         </ol>
         <label htmlFor="kid">Key ID</label>
